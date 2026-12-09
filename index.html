@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agendamento online</title>
+  <meta name="description" content="Agende seu horário online.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="demo-banner" class="banner" hidden>
+    <strong>Modo demonstração.</strong> As reservas ficam salvas só neste navegador.
+    Cole a URL do Apps Script em <code>js/config.js</code> para usar a planilha.
+  </div>
+
+  <header class="topo">
+    <div class="container topo-in">
+      <span class="logo" id="logo" aria-hidden="true">A</span>
+      <div>
+        <h1 id="empresa">Agendamento</h1>
+        <p>Escolha o melhor dia e horário para você</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <ol class="passos" id="passos" aria-label="Etapas">
+      <li class="ativo"><span>1</span> Dia</li>
+      <li><span>2</span> Horário</li>
+      <li><span>3</span> Seus dados</li>
+    </ol>
+
+    <!-- Etapa 1 e 2: calendário + horários -->
+    <section class="cartao" id="agenda">
+      <div class="estado" id="carregando">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Carregando agenda…</span>
+      </div>
+
+      <div class="grade" id="grade" hidden>
+        <div class="calendario">
+          <div class="cal-topo">
+            <button type="button" class="nav" id="mes-ant" aria-label="Mês anterior">‹</button>
+            <h2 id="mes-titulo"></h2>
+            <button type="button" class="nav" id="mes-prox" aria-label="Próximo mês">›</button>
+          </div>
+          <div class="cal-semana" id="cal-semana"></div>
+          <div class="cal-dias" id="cal-dias" role="grid"></div>
+          <div class="legenda">
+            <span><i class="pt livre"></i> Com horários</span>
+            <span><i class="pt lotado"></i> Sem vagas</span>
+          </div>
+        </div>
+
+        <div class="horarios">
+          <h3 id="dia-titulo">Selecione um dia</h3>
+          <p class="sub" id="dia-sub"></p>
+          <div id="lista-horarios"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Etapa 3: dados do cliente -->
+    <section class="cartao" id="form-card" hidden>
+      <form id="form" novalidate>
+        <div class="resumo" id="resumo"></div>
+
+        <div class="campos">
+          <label class="campo larg">
+            <span>Nome completo *</span>
+            <input name="nome" id="nome" autocomplete="name" maxlength="80" required>
+          </label>
+          <label class="campo">
+            <span>WhatsApp / telefone *</span>
+            <input name="telefone" id="telefone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(11) 99999-9999" required>
+          </label>
+          <label class="campo">
+            <span>E-mail</span>
+            <input name="email" type="email" autocomplete="email" maxlength="100" placeholder="opcional">
+          </label>
+          <label class="campo larg" id="campo-servico" hidden>
+            <span>Serviço</span>
+            <select name="servico" id="servico"></select>
+          </label>
+          <label class="campo larg">
+            <span>Observações</span>
+            <textarea name="obs" maxlength="500" rows="2" placeholder="Algo que devemos saber? (opcional)"></textarea>
+          </label>
+          <!-- armadilha anti-robô: fica invisível para pessoas -->
+          <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        </div>
+
+        <p class="erro" id="erro" role="alert" hidden></p>
+
+        <div class="acoes">
+          <button type="button" class="btn sec" id="voltar">Trocar horário</button>
+          <button type="submit" class="btn prim" id="confirmar">Confirmar agendamento</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Sucesso -->
+    <section class="cartao sucesso" id="sucesso" hidden>
+      <div class="check" aria-hidden="true">✓</div>
+      <h2>Agendamento confirmado!</h2>
+      <p id="sucesso-texto"></p>
+      <p class="codigo">Código da reserva: <strong id="sucesso-id"></strong></p>
+      <div class="acoes centro">
+        <a class="btn sec" id="link-agenda" target="_blank" rel="noopener">Adicionar ao Google Agenda</a>
+        <a class="btn whats" id="link-whats" target="_blank" rel="noopener" hidden>Avisar no WhatsApp</a>
+      </div>
+      <button type="button" class="link" id="novo">Fazer outro agendamento</button>
+    </section>
+  </main>
+
+  <footer class="rodape container">Agendamento online · <span id="rodape-empresa"></span></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

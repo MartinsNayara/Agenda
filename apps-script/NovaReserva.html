@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'Google Sans', Roboto, Arial, sans-serif; margin: 0; padding: 4px 6px; color: #1f2937; font-size: 14px; }
+  label { display: block; font-weight: 600; font-size: 12px; margin: 12px 0 4px; color: #374151; }
+  input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid #0f766e33; border-color: #0f766e; }
+  textarea { resize: vertical; min-height: 54px; }
+  .horas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; min-height: 36px; }
+  .horas button { padding: 7px 0; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; cursor: pointer; font: inherit; }
+  .horas button:hover { border-color: #0f766e; }
+  .horas button.sel { background: #0f766e; color: #fff; border-color: #0f766e; }
+  .info { color: #6b7280; font-size: 13px; grid-column: 1 / -1; padding: 6px 0; }
+  .linha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .acoes { display: flex; gap: 8px; margin-top: 16px; }
+  .btn { flex: 1; padding: 10px; border-radius: 8px; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+  .prim { background: #0f766e; color: #fff; }
+  .prim:disabled { opacity: .5; cursor: default; }
+  .sec { background: #f3f4f6; color: #374151; }
+  .msg { margin-top: 12px; padding: 10px; border-radius: 8px; display: none; }
+  .msg.ok { display: block; background: #ecfdf5; color: #065f46; }
+  .msg.erro { display: block; background: #fef2f2; color: #991b1b; }
+</style>
+</head>
+<body>
+  <form id="f" autocomplete="off">
+    <label for="data">Dia</label>
+    <input type="date" id="data" required>
+
+    <label>Horários livres</label>
+    <div class="horas" id="horas"><div class="info">Escolha um dia.</div></div>
+
+    <label for="nome">Nome do cliente *</label>
+    <input id="nome" required maxlength="80">
+
+    <div class="linha">
+      <div>
+        <label for="telefone">Telefone / WhatsApp *</label>
+        <input id="telefone" required maxlength="30" inputmode="tel">
+      </div>
+      <div>
+        <label for="email">E-mail</label>
+        <input id="email" type="email" maxlength="100">
+      </div>
+    </div>
+
+    <div id="caixa-servico">
+      <label for="servico">Serviço</label>
+      <select id="servico"></select>
+    </div>
+
+    <label for="obs">Observações</label>
+    <textarea id="obs" maxlength="500"></textarea>
+
+    <div id="msg" class="msg"></div>
+
+    <div class="acoes">
+      <button type="button" class="btn sec" onclick="google.script.host.close()">Fechar</button>
+      <button type="submit" class="btn prim" id="salvar" disabled>Salvar reserva</button>
+    </div>
+  </form>
+
+<script>
+  var horaSel = '';
+  var $ = function (id) { return document.getElementById(id); };
+
+  function msg(texto, tipo) { var m = $('msg'); m.textContent = texto; m.className = 'msg ' + (tipo || ''); }
+  function atualizaBotao() { $('salvar').disabled = !horaSel; }
+
+  google.script.run.withSuccessHandler(function (r) {
+    $('data').min = r.hoje;
+    $('data').value = r.hoje;
+    var s = r.config.servicos;
+    if (!s.length) $('caixa-servico').style.display = 'none';
+    else $('servico').innerHTML = s.map(function (x) { return '<option>' + x.replace(/</g, '&lt;') + '</option>'; }).join('');
+    carregarHoras();
+  }).withFailureHandler(function (e) { msg(e.message, 'erro'); }).dadosDialogo();
+
+  function carregarHoras() {
+    horaSel = ''; atualizaBotao();
+    var box = $('horas');
+    box.innerHTML = '<div class="info">Carregando…</div>';
+    google.script.run.withSuccessHandler(function (lista) {
+      if (!lista.length) { box.innerHTML = '<div class="info">Nenhum horário livre neste dia.</div>'; return; }
+      box.innerHTML = '';
+      lista.forEach(function (h) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.textContent = h;
+        b.onclick = function () {
+          horaSel = h;
+          Array.prototype.forEach.call(box.children, function (x) { x.classList.toggle('sel', x === b); });
+          atualizaBotao();
+        };
+        box.appendChild(b);
+      });
+    }).withFailureHandler(function (e) { box.innerHTML = '<div class="info">' + e.message + '</div>'; })
+      .horariosDoDia($('data').value);
+  }
+
+  $('data').addEventListener('change', carregarHoras);
+
+  $('f').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!horaSel) return;
+    $('salvar').disabled = true; msg('Salvando…');
+    google.script.run.withSuccessHandler(function (r) {
+      if (r.ok) {
+        msg('✅ Reserva ' + r.id + ' salva para ' + $('data').value.split('-').reverse().join('/') + ' às ' + r.hora + '.', 'ok');
+        ['nome', 'telefone', 'email', 'obs'].forEach(function (id) { $(id).value = ''; });
+      } else {
+        msg(r.erro, 'erro');
+      }
+      carregarHoras();
+    }).withFailureHandler(function (e) { msg(e.message, 'erro'); atualizaBotao(); })
+      .reservarPelaPlanilha({
+        data: $('data').value, hora: horaSel, nome: $('nome').value, telefone: $('telefone').value,
+        email: $('email').value, servico: $('servico').value, obs: $('obs').value
+      });
+  });
+</script>
+</body>
+</html>
