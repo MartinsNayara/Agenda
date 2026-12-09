@@ -11,5 +11,5 @@
  * direto na aba "Config" da planilha — não precisa mexer no código.
  */
 window.AGENDA_CONFIG = {
-  API_URL: "https://script.google.com/macros/s/AKfycbwVtwJp9WLW21-tMQFiO_y1GAleS4XDLZFfGP6ZcZCEI1VJCT7jOptToEX6dieK6Snz/exec",
+  API_URL: "https://script.google.com/macros/s/AKfycbxL8FxnRazKGgzCc17VuOvKFig51RsrZtPTfzoULok/dev",
 };
